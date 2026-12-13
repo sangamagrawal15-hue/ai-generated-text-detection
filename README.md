@@ -88,3 +88,121 @@ The idea was inspired by a BERT-based Kaggle study on the LLM – Detect AI Gene
 License and use
 
 Educational project. The dataset belongs to its original authors; see the Kaggle page for its terms.
+
+
+
+---
+
+## API Documentation
+
+The web application exposes a prediction endpoint:
+
+`POST /api/predict`
+
+### Request
+
+Content-Type: `application/json`
+
+```json
+{
+  "text": "This is an example passage to analyze."
+}
+```
+
+### Successful response
+
+```json
+{
+  "probability": 0.82,
+  "verdict": "ai",
+  "words": 8,
+  "ai_terms": [],
+  "human_terms": [],
+  "mark_ai": [],
+  "mark_human": []
+}
+```
+
+This is an illustrative response, not an actual model prediction.
+
+The `probability` field represents the model's estimated
+probability of AI-generated text.
+
+Classification thresholds:
+
+- `ai`: probability >= 0.65
+- `human`: probability <= 0.35
+- `inconclusive`: probability between 0.35 and 0.65
+
+### Input limits
+
+- Text must be a non-empty string.
+- Maximum text length: 20,000 characters.
+- Maximum HTTP request body: 200,000 bytes.
+- Request body must be valid JSON.
+
+### HTTP status codes
+
+| Status | Meaning |
+|--------|---------|
+| 200 | Prediction successful |
+| 400 | Invalid request or unsupported text |
+| 405 | Method not allowed on the deployed API |
+| 413 | Request exceeds size limits |
+| 500 | Internal server error |
+
+Error responses contain an `error` identifier and a
+human-readable `message`.
+
+### Example request
+
+```bash
+curl -X POST http://localhost:3000/api/predict \
+  -H "Content-Type: application/json" \
+  -d '{"text":"This is an example passage."}'
+```
+
+## Automated Testing
+
+The project uses Python's built-in `unittest` framework.
+
+Run all tests from the repository root:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+The test suite includes:
+
+- `test_request_validation.py`: JSON parsing, text validation,
+  missing fields, and request size limits.
+- `test_prediction.py`: preprocessing, TF-IDF vectorization,
+  probability calculation, classification thresholds, and
+  prediction response structure.
+- `test_api_integration.py`: local HTTP endpoint behavior,
+  successful responses, validation errors, and server failures.
+
+The integration tests automatically start a temporary local
+HTTP server. You do not need to start `dev_server.py` separately.
+
+The prediction unit tests use controlled model fixtures.
+The HTTP integration tests mock the prediction function.
+These tests do not establish real-world model accuracy.
+
+## Development Workflow
+
+1. Create a feature branch.
+2. Make and test changes locally.
+3. Run the complete automated test suite.
+4. Review changes with `git diff`.
+5. Commit and push the changes.
+6. Open a pull request for review.
+
+## Responsible Use
+
+AI-generated text detection is probabilistic and can produce
+false positives and false negatives.
+
+Predictions should not be treated as definitive evidence
+of authorship, particularly in educational or disciplinary
+decisions.
