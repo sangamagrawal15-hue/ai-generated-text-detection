@@ -9,6 +9,10 @@ import math
 import os
 import re
 from http.server import BaseHTTPRequestHandler
+try:
+    from .request_validation import RequestError, parse_request
+except ImportError:
+    from request_validation import RequestError, parse_request
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 _TOKEN = re.compile(r"(?u)\b\w\w+\b")
@@ -128,17 +132,22 @@ class handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+
     def do_POST(self):
         try:
-            length = int(self.headers.get("content-length") or 0)
-            if length > 200000:
-                return self._send(413, {"error": "too_large", "message": "Text is too long."})
-            data = json.loads(self.rfile.read(length) or b"{}")
-            text = str(data.get("text", ""))[:MAX_CHARS]
+            text = parse_request(self.headers, self.rfile)
             result = predict_text(text)
             self._send(400 if "error" in result else 200, result)
+        except RequestError as exc:
+            self._send(exc.status, exc.as_dict())
         except Exception:
-            self._send(500, {"error": "server", "message": "Something went wrong. Please try again."})
+            self._send(
+                500,
+                {
+                    "error": "server",
+                    "message": "Something went wrong. Please try again.",
+                },
+            )
 
     def do_GET(self):
         self._send(405, {"error": "method", "message": "Send a POST request with a text field."})
